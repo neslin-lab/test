@@ -176,12 +176,12 @@ function saveLesson(lesson, editedHtml) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = sheet_(), now = new Date(), owner = me_(), m = (lesson && lesson.meta) || {};
+    const sh = sheet_(), now = new Date().toISOString(), owner = me_(), m = (lesson && lesson.meta) || {};
     let id = lesson && lesson.bankId, row = id ? rowIndex_(sh, id) : -1, created = now;
     if (row > 0) {
       const cur = sh.getRange(row, 1, 1, META.length).getValues()[0];
       if (cur[3] && owner && String(cur[3]).toLowerCase() !== owner) { row = -1; id = null; }   // not yours: save as a copy
-      else created = cur[1];
+      else created = cur[1] instanceof Date ? cur[1].toISOString() : String(cur[1] || now);
     }
     if (row < 0) { id = Utilities.getUuid(); lesson.bankId = id; }
     const classes = (m.periods || []).filter(p => p.cls).map(p => 'P' + p.p + ' ' + p.cls).join(', ');
