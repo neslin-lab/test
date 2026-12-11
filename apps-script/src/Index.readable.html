@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AISA Sub Plan Builder</title>
+<script>window.addEventListener('error',function(e){var d=document.getElementById('jsErr');if(!d){d=document.createElement('div');d.id='jsErr';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#c0392b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif';(document.body||document.documentElement).appendChild(d)}d.textContent='Page error: '+e.message+' (line '+e.lineno+'). Please send a screenshot of this message.'});</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical school office; a document a sub can trust at 7:30am
+   IDEA: the printed daily sub plan itself - navy header, teal rules, stat cards
+   PICTURE: the live plan page and slide deck, built from the teacher's choices
+   COLOUR+TYPE: AISA navy #1b365d, teal #10978a, orange callout #e07b1a; Source Sans 3
+   LAYOUT: builder card on top (grade tabs, period grid, topic), output tabs below */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0f1722);--card:light-dark(#fff,#18222f);--ink:light-dark(#18273a,#e6edf5);--mut:light-dark(#5b6b7d,#9fb0c2);--line:light-dark(#d6dee8,#2b394a);--navy:#1b365d;--teal:#10978a;--teal2:light-dark(#0b7d72,#3cc3b4);--org:#e07b1a;--pale:#f0f4f8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:var(--navy);color:#fff;padding:18px max(5vw,16px);display:flex;align-items:center;gap:16px;border-bottom:4px solid var(--teal)}
+.top img{width:56px;height:56px;border-radius:50%;background:#fff;padding:3px}
+.top h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.05;font-weight:800}
+.who{margin-left:auto;color:#b9cbe0;font-size:14px;text-align:right}.top p{margin:2px 0 0;color:#b9cbe0;font-size:15px}
+main{max-width:1240px;margin:0 auto;padding:24px max(3vw,12px) 60px;display:grid;gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px)}
+.card h2{margin:0 0 4px;font-size:21px;color:var(--ink)}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.step{display:grid;gap:10px;margin-bottom:22px}
+.step>label,.lab{font-weight:700;font-size:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{min-height:44px;padding:8px 20px;border-radius:10px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
+.tab[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+:root[data-theme=dark] .tab[aria-selected=true]{background:var(--teal)}
+.grid{width:100%;border-collapse:collapse}
+.grid th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:4px 6px}
+.grid td{padding:5px 6px;vertical-align:middle;border-top:1px solid var(--line)}
+.grid td:first-child{font-weight:800;width:52px}
+input,select,textarea{min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:light-dark(#fff,#111a25);padding:8px 10px;font-size:16px;width:100%}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.tm{white-space:nowrap;font-variant-numeric:tabular-nums}.grid tr.brk td{color:var(--mut);font-style:italic;background:light-dark(#f5f7fa,#141d28)}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:light-dark(#fde9d6,#4a2c10);color:light-dark(#9a4a05,#ffc28a);white-space:nowrap}
+.badge.t{background:light-dark(#d7f2ee,#0f3b37);color:light-dark(#0b6b62,#7fe6d9)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:9px 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+.btn.p{background:var(--teal);border-color:var(--teal);color:#fff;font-size:17px;padding:11px 26px}
+.btn:disabled{opacity:.55;cursor:default}
+#status{color:var(--mut);font-size:15px}
+#status.err{color:#c0392b}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar .sp{flex:1}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--mut)}
+.prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .4s}
+/* ---------- printable plan (always light, like paper) ---------- */
+.paper{background:#fff;color:#22313f;max-width:920px;margin:0 auto;padding:clamp(14px,3vw,40px);border-radius:6px;box-shadow:0 4px 24px rgba(20,40,70,.14);font-size:15px;color-scheme:light}
+.paper [contenteditable=true]{outline:1px dashed #9cc;outline-offset:2px}
+.ph{background:#1b365d;color:#fff;padding:18px 22px;border-bottom:4px solid #10978a;display:flex;gap:16px;align-items:center}
+.ph img{width:70px;height:70px;border-radius:50%;background:#fff;padding:3px;flex:none}
+.ph .k{color:#5ee0cf;font-weight:800;font-size:13px;letter-spacing:.02em}
+.ph h1{margin:4px 0;font-size:clamp(22px,3.4vw,30px);line-height:1.1;text-wrap:balance}
+.ph .s{color:#c9d6e6;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.stat{background:#f0f4f8;border-top:4px solid #10978a;padding:8px 12px}
+.stat .k{color:#0b7d72;font-weight:800;font-size:12px}
+.stat b{display:block;font-size:20px;color:#1b365d;line-height:1.2}
+.stat span{font-size:12.5px;color:#5b6b7d}
+.paper h2{color:#1b365d;font-size:20px;margin:22px 0 6px;padding-bottom:3px;background:linear-gradient(#10978a,#10978a) left bottom/190px 3px no-repeat}
+.paper table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.paper th{background:#1b365d;color:#fff;text-align:left;padding:7px 9px}
+.paper td{border:1px solid #d3dce6;padding:7px 9px;vertical-align:top}
+.paper tbody tr:nth-child(even) td{background:#f4f7fa}
+.paper tr.brk td{background:#eef1f4!important;color:#5b6b7d;font-style:italic}.paper tr.prep td{background:#fdf3e8!important;color:#7a4a17}
+.call{border-left:6px solid #e07b1a;background:#f0f4f8;padding:10px 16px;margin:10px 0}
+.quote{border-left:6px solid #10978a;background:#f0f4f8;padding:12px 18px;font-style:italic}
+.pace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pace div{border-left:4px solid #10978a;background:#f0f4f8;padding:10px 14px}
+.pace b{color:#1b365d;display:block;margin-bottom:4px}
+.paper ul,.paper ol{padding-left:22px;margin:6px 0}.paper li{margin:3px 0}
+.fb td{height:34px}
+.pf{text-align:center;color:#8494a5;font-size:12px;margin-top:22px;border-top:1px solid #e2e8ef;padding-top:8px}
+/* ---------- slides ---------- */
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:18px;padding:4px 2px 14px}
+.sw{flex:0 0 min(100%,860px);scroll-snap-align:center}
+.sl{aspect-ratio:16/9;background:#fff;color:#1b365d;border-radius:8px;box-shadow:0 4px 20px rgba(20,40,70,.18);position:relative;overflow:hidden;container-type:inline-size;color-scheme:light}
+.sl .in{position:absolute;inset:0;padding:6cqw 6cqw 7cqw;display:flex;flex-direction:column}
+.sl h3{margin:0 0 2.2cqw;font-size:4.4cqw;line-height:1.1;padding-bottom:1.2cqw;border-bottom:.5cqw solid #10978a;padding-right:9cqw}
+.sl ul{margin:0;padding-left:3.2cqw;font-size:2.55cqw;line-height:1.4;color:#22313f}
+.sl li{margin:.6cqw 0}
+.sl .lg{position:absolute;top:3cqw;right:3.5cqw;width:7cqw;height:7cqw}
+.sl .ft{position:absolute;left:6cqw;right:6cqw;bottom:2.4cqw;font-size:1.5cqw;color:#7b8a9a;display:flex;justify-content:space-between}
+.sl.tt{background:#1b365d;color:#fff}.sl.tt .in{justify-content:center;align-items:flex-start}
+.sl.tt h3{font-size:6cqw;border-color:#10978a;padding-right:0;max-width:75%}
+.sl.tt ul{color:#c9d6e6;list-style:none;padding:0;font-size:2.8cqw}
+.sl.tt .lg{width:14cqw;height:14cqw;top:auto;bottom:8cqw;right:6cqw;background:#fff;border-radius:50%;padding:.5cqw}
+.sl.bg .in{justify-content:center;text-align:center;align-items:center}
+.sl.bg h3{border:0;padding:0;font-size:3cqw;color:#10978a}
+.sl.bg .big{font-size:5.2cqw;font-weight:800;line-height:1.15;max-width:90%;text-wrap:balance}
+.sl.bg ul{list-style:none;padding:0;font-size:2.4cqw;color:#5b6b7d}
+.notes{font-size:14px;color:var(--mut);margin-top:8px}
+.deck:fullscreen{background:#0d1a2b;align-items:center;padding:0;gap:0}
+.deck:fullscreen .sw{flex:0 0 100%;display:grid;place-items:center;height:100vh}
+.deck:fullscreen .sl{width:min(100vw,177.7vh);border-radius:0}
+.deck:fullscreen .notes{display:none}
+.bk{display:grid;gap:10px}.bi{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.bi .t{flex:1 1 320px}.bi b{font-size:17px}.bi .m{color:var(--mut);font-size:14px}.bi .a{display:flex;gap:8px}
+#dlg{position:fixed;inset:auto 16px 16px auto;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:420px;z-index:9}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pace{grid-template-columns:1fr}.ph img{width:52px;height:52px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}.grid td:first-child{width:auto}.tm{max-width:none}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}.deck{scroll-behavior:auto}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="top"><img id="tlogo" alt="AISA logo"><div><h1>Sub Plan Builder</h1><p>Science &#xb7; Grades 6&#x2013;8 &#xb7; Plan, slides and sub instructions in one go</p></div><span id="who" class="who"></span></header>
+<main>
+<section class="card" aria-labelledby="b1">
+  <h2 id="b1">1. Choose the grade</h2>
+  <p class="hint">Each period's class list follows the grade you pick.</p>
+  <div class="step"><div class="tabs" role="tablist" id="grades"></div></div>
+
+  <h2>2. Pick the date and set the day's periods</h2>
+  <p class="hint"><b id="dayname"></b><br>The bell times follow the date (Monday&#x2013;Thursday or Friday). Pick a class for each period you teach. Any period left as <b>Prep</b> is shown as a prep period on the plan.</p>
+  <div class="step" style="max-width:260px"><label class="lab" for="date">Date of the lesson</label><input id="date" type="date"></div>
+  <div class="step">
+    <table class="grid stack" id="periods"><thead><tr><th>Period</th><th>Time</th><th>Class</th><th>Note for the sub (optional)</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <h2>3. Describe the lesson</h2>
+  <p class="hint">Give a topic; the plan comes out fun, grade-appropriate and low-prep (whiteboard, scrap paper, projector).</p>
+  <div class="row2 step">
+    <div><label class="lab" for="topic">Topic *</label><input id="topic" placeholder="e.g. Cells and organelles"></div>
+    <div><label class="lab" for="fmt">Activity style</label><select id="fmt">
+      <option value="any">Surprise me</option><option>Whodunnit mystery</option><option>Escape room</option><option>Courtroom trial</option><option>Game show</option><option>Detective case files</option><option>Design challenge (paper only)</option></select></div>
+    <div><label class="lab" for="len">Period length (mins)</label><input id="len" type="number" min="30" max="90" value="50"></div>
+    <div><label class="lab" for="groups">Number of groups</label><input id="groups" type="number" min="3" max="8" value="6"></div>
+    <div><label class="lab" for="teacher">Teacher (absent)</label><input id="teacher" placeholder="e.g. Ms. Neslin"></div>
+  </div>
+  <div class="row2 step">
+    <div><label class="lab" for="focus">What students have covered / standards (optional)</label><textarea id="focus" placeholder="e.g. Term 2: MS-LS1-1, cell theory, microscope skills"></textarea></div>
+    <div><label class="lab" for="subnotes">Notes from you to the sub (optional)</label><textarea id="subnotes" placeholder="e.g. Seating chart is in the red folder. Ahmed may leave at 9:00 for a music lesson."></textarea></div>
+  </div>
+  <div class="go"><button class="btn p" id="gen">Create lesson plan &amp; slides</button><span id="status" role="status"></span></div>
+  <div class="prog" id="prog"><i></i></div>
+</section>
+
+<section class="card" aria-labelledby="o1">
+  <div class="bar">
+    <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="plan" id="o1">Lesson plan</button><button class="tab" role="tab" aria-selected="false" data-v="slides">Slides</button><button class="tab" role="tab" aria-selected="false" data-v="bank">Lesson bank</button></div>
+    <span class="sp"></span>
+    <span id="bankState" class="hint" style="margin:0"></span>
+    <button class="btn" id="reuse" hidden title="Swap in the grade, date and periods from the form above">Use my schedule</button>
+    <button class="btn" id="edit" hidden>Edit text</button>
+    <button class="btn" id="saveB" hidden>Save to lesson bank</button>
+    <button class="btn" id="print" hidden>Print</button>
+    <button class="btn" id="copy" hidden>Copy plan text</button>
+    <button class="btn" id="dlPlan" hidden>Download plan (.html)</button>
+    <button class="btn" id="dlPpt" hidden>Download slides (.pptx)</button>
+    <button class="btn" id="present" hidden>Present</button>
+  </div>
+  <div id="planV"><div class="empty">Your sub plan appears here, ready to print or download.</div></div>
+  <div id="bankV" hidden>
+    <div class="row2" style="margin-bottom:12px"><div><label class="lab" for="q">Search</label><input id="q" placeholder="Topic, title, teacher or class"></div>
+      <div><label class="lab" for="qg">Grade</label><select id="qg"><option value="">All grades</option><option>6</option><option>7</option><option>8</option></select></div>
+      <div style="display:flex;align-items:end;gap:10px"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="mine" style="width:22px;min-height:22px"> Only my lessons</label><button class="btn" id="refresh">Refresh</button></div></div>
+    <div id="bankList"><div class="empty">Loading the lesson bank&#x2026;</div></div>
+  </div>
+  <div id="slideV" hidden>
+    <div class="bar" id="sbar" hidden><button class="btn" id="prev" aria-label="Previous slide">&#x25c0; Prev</button><button class="btn" id="next" aria-label="Next slide">Next &#x25b6;</button><span id="sc" class="hint" style="margin:0"></span></div>
+    <div class="deck" id="deck" tabindex="0" aria-label="Slide deck"><div class="empty" style="flex:1">Slides appear here after you create a plan.</div></div>
+  </div>
+</section>
+</main>
+<div id="dlg" role="status"></div>
+
+<script>
+{
+const LOGO='data:image/jpeg;base64,'+[
+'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'
+].join('');
+const CLASSES={6:['G06SCI1','G06SCI2','B06SCI1','B06SCI2'],7:['G07SCI1','G07SCI2','B07SCI1','B07SCI2'],8:['G08SCI1','G08SCI2','B08SCI1','B08SCI2']};
+const SCHED={mt:{name:'Monday\u2013Thursday schedule',rows:[{b:'Homeroom',t:'7:40\u20137:50'},{p:1,t:'7:55\u20138:45'},{p:2,t:'8:50\u20139:40'},{p:3,t:'9:45\u201310:35'},{b:'Recess',t:'10:35\u201310:55'},{p:4,t:'11:00\u201311:50'},{p:5,t:'11:55\u201312:45'},{b:'Lunch',t:'12:45\u201313:05'},{p:6,t:'13:10\u201314:00'},{p:7,t:'14:05\u201314:55'}]},
+ fri:{name:'Friday schedule (shorter day, no homeroom, P1\u2013P4 only)',rows:[{p:1,t:'7:40\u20138:30'},{p:2,t:'8:35\u20139:25'},{b:'Lunch',t:'9:25\u20139:40'},{p:3,t:'9:45\u201310:35'},{p:4,t:'10:40\u201311:30'}]}};
+const dayOf=v=>{if(!v)return new Date().getDay();const[y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const sched=v=>SCHED[dayOf(v)===5?'fri':'mt'];
+const AGES={6:'11\u201312',7:'12\u201313',8:'13\u201314'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('aisa-sub-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('aisa-sub-'+k,JSON.stringify(v))}catch{}}};
+$('tlogo').src=LOGO;
+
+let st=store.get('form',null)||{grade:7,periods:Array.from({length:7},()=>({cls:'',note:''})),topic:'',fmt:'any',len:50,groups:6,teacher:'',focus:'',subnotes:''};
+let plan=store.get('plan',null), editing=false;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=v=>{if(!v)return '';const[y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})};
+
+/* ---------- builder ---------- */
+function drawGrades(){
+  $('grades').innerHTML=[6,7,8].map(g=>`<button class="tab" role="tab" data-g="${g}" aria-selected="${st.grade==g}">Grade ${g}</button>`).join('');
+}
+function drawPeriods(){
+  const opts=CLASSES[st.grade];
+  const S=sched($('date').value),wd=dayOf($('date').value);
+  $('dayname').textContent=S.name+(wd===0||wd===6?' \u2014 this date is a weekend, so Monday\u2013Thursday times are shown':'');
+  $('periods').tBodies[0].innerHTML=S.rows.map(r=>{
+    if(r.b)return `<tr class="brk"><td>${r.b}</td><td>${r.t}</td><td colspan="3">No class</td></tr>`;
+    const i=r.p-1,p=st.periods[i];
+    if(p.cls&&!opts.includes(p.cls))p.cls='';
+    return `<tr><td>P${i+1}</td><td class="tm">${r.t}</td>
+    <td><select data-i="${i}" data-f="cls" aria-label="P${i+1} class"><option value="">\u2014 Prep (no class) \u2014</option>${opts.map(c=>`<option ${p.cls===c?'selected':''}>${c}</option>`).join('')}</select></td>
+    <td><input data-i="${i}" data-f="note" value="${esc(p.note)}" placeholder="${p.cls?'e.g. Student-led lesson; backup: teach the activity':'e.g. Cover duty, check with office'}" aria-label="P${i+1} note"></td>
+    <td>${p.cls?'<span class="badge t">Teach</span>':'<span class="badge">Prep</span>'}</td></tr>`}).join('');
+}
+function loadForm(){
+  for(const k of ['topic','fmt','len','groups','teacher','focus','subnotes'])$(k).value=st[k]??'';
+  $('date').value=st.date||today();
+  drawGrades();drawPeriods();
+  $('date').addEventListener('change',()=>{save();drawPeriods()});
+}
+const active=()=>sched(st.date).rows.filter(r=>r.p).map(r=>({p:r.p,time:r.t,...st.periods[r.p-1]}));
+function save(){for(const k of ['topic','fmt','teacher','focus','subnotes','date'])st[k]=$(k).value;st.len=+$('len').value||50;st.groups=Math.min(8,Math.max(3,+$('groups').value||6));store.set('form',st)}
+$('grades').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;st.grade=+b.dataset.g;drawGrades();drawPeriods();save()});
+$('periods').addEventListener('change',e=>{const t=e.target;if(t.dataset.i==null)return;st.periods[t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==='cls')drawPeriods();save()});
+$('periods').addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.i!=null){st.periods[t.dataset.i][t.dataset.f]=t.value;store.set('form',st)}});
+document.querySelector('main').addEventListener('input',e=>{if(!e.target.closest('#periods')&&e.target.id)save()});
+
+/* ---------- generation ---------- */
+
+function fallback(){
+  const T=st.topic, g=st.groups, L=st.len, sec=n=>String(n).padStart(2,'0');
+  const a=5,b=Math.round(L*0.3),c=Math.round(L*0.7),d=L;
+  const locks=[['Vocabulary Vault','Write 5 key words from **'+T+'** and a one-line definition for each.','Accept any accurate key terms; check definitions use the word correctly.'],
+   ['Explain-it Lock','Explain **'+T+'** to a Grade '+(st.grade-1)+' student in 3 sentences, no jargon.','Look for a correct main idea, a cause/effect link and an everyday example.'],
+   ['Diagram Door','Draw and label a diagram that shows how **'+T+'** works.','At least 4 accurate labels; arrows show a process or relationship.'],
+   ['Real-World Riddle','Give 2 real-life examples of **'+T+'** you could see in the UAE.','Examples must clearly connect to the science, not just mention it.'],
+   ['Myth-Buster Safe','Write one common misconception about **'+T+'** and correct it with evidence.','Misconception is plausible; correction is scientifically accurate.'],
+   ['Quiz-Master Code','Write 3 quiz questions (with answers) about **'+T+'** to challenge another group.','Questions are answerable from class learning; answers are correct.'],
+   ['Prediction Padlock','Predict what would happen if one part of **'+T+'** changed. Explain why.','Prediction is logical and backed by a science reason.'],
+   ['Connection Chain','Link **'+T+'** to 2 other science topics you studied this year.','Each link names the shared idea (e.g. energy, matter, systems).']].slice(0,g);
+  return {template:true,title:'Escape the Lab: '+T,subtitle:'Escape Room Review Lesson',format:'Escape room',groups_label:g+' Groups',groups_sub:'1 lock per group',materials:'Zero Prep',materials_sub:'Whiteboard + scrap paper',standards:st.focus?'See notes':'NGSS MS',standards_label:'Review',
+  overview:'Students are "locked in the lab" and each group must crack one lock by showing what they know about '+T+'. Groups present their answers to unlock the door for the whole class.',
+  objectives:['I can explain the key ideas of '+T+'.','I can use science words accurately.','I can connect '+T+' to real life.'],
+  pacing:[{time:`00\u2013${sec(a)} Min`,title:'The Lockdown Hook',body:'Read the briefing aloud. Write the group numbers and lock names on the board; assign one lock per group.'},
+   {time:`${sec(a)}\u2013${sec(b)} Min`,title:'Crack Your Lock',body:'Groups work on scrap paper. Circulate; give a 2-minute warning.'},
+   {time:`${sec(b)}\u2013${sec(c)} Min`,title:'Unlock the Door',body:'Each group presents (~2\u20133 mins). Class gives thumbs up/down; tick the lock as OPEN on the board.'},
+   {time:`${sec(c)}\u2013${sec(d)} Min`,title:'Brain Break & Exit Check',body:'Run a 2-minute brain break, then the 1-sentence exit check on scrap paper.'}],
+  read_aloud:'"Attention, scientists! The lab door has jammed shut and the only way out is to prove you are experts in '+T+'. Each group holds ONE lock. Crack it with real science, present it to the class, and when every lock is open, we escape!"',
+  board:{heading:g+'-Group Lock Board & Teacher Answer Key',intro:'Write each lock on the board or read it to the group. Students only see the challenge; use the right-hand column to check answers.',columns:['Group','Lock','Challenge (Give to Group)','What to Look For (Teacher)'],rows:locks.map((l,i)=>['Group '+(i+1),'**'+l[0]+'**',l[1],l[2]])},
+  brain_break:[{name:'Science Simon Says (2 mins)',body:'"Simon says act like a particle in a solid\u2026 a liquid\u2026 a gas!"'},{name:'Silent Statue (alt, 2 mins)',body:'On 3, each group freezes in a pose that shows today\'s topic.'}],
+  exit_ticket:'One thing I now understand about '+T+' is\u2026',exit_answer:'Any accurate, specific statement.',
+  sub_tips:['If a group is stuck, ask "What do you already know?" and let them list it first.','You do not need to know the science \u2014 ask the class to vote on whether an answer is convincing.','Keep presentations short: use the board timer.'],
+  slides:[{layout:'title',title:'Escape the Lab: '+T,bullets:['Grade '+st.grade+' Science']},
+   {layout:'big',title:"Today's mission",big:'Crack every lock to escape the lab!',bullets:['Work as a team \u00b7 Use real science']},
+   {layout:'content',title:'How it works',bullets:['Each group gets ONE lock','You have '+(b-a)+' minutes to crack it','Write your answer on scrap paper','Present it to the class to unlock']},
+   ...locks.map((l,i)=>({layout:'content',title:'Group '+(i+1)+': '+l[0],bullets:[l[1].replace(/\*\*/g,'')]})),
+   {layout:'big',title:'Work time',big:(b-a)+' minutes \u2014 go!',bullets:['Everyone contributes']},
+   {layout:'big',title:'Brain break',big:'Science Simon Says',bullets:['Stand up \u00b7 2 minutes']},
+   {layout:'big',title:'Exit check',big:'One thing I now understand about '+T+' is\u2026',bullets:['Write it on scrap paper']}]};
+}
+
+const run=(fn,...a)=>new Promise((ok,bad)=>{if(!(window.google&&google.script&&google.script.run))return bad(new Error('offline'));google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...a)});
+const TPL=' A ready-made escape-room template was used instead; edit it before printing.';
+const ERR={no_key:'AI writing is not switched on yet (no API key).',busy:'The AI is busy right now. Try again in a minute.',timeout:'The AI took too long to answer. Try again.',refusal:'The AI declined this topic. Try rewording it.',bad_json:'The AI answer could not be read. Try again.',too_long:'The AI answer was too long. Try again.',no_topic:'Add a topic first.'};
+const buildMeta=()=>({grade:st.grade,date:st.date,len:st.len,teacher:st.teacher,subnotes:st.subnotes,topic:st.topic,periods:active(),rows:sched(st.date).rows,schedName:sched(st.date).name});
+function slidesFromPlan(p){const rows=p.board?.rows||[],cols=p.board?.columns||[];
+  return [{layout:'title',title:p.title,bullets:['Grade '+st.grade+' Science']},{layout:'big',title:"Today's mission",big:p.subtitle||p.format||'',bullets:['Work as a team']},
+  {layout:'content',title:'The case',bullets:[String(p.read_aloud||'').replace(/^"|"$/g,'').slice(0,240)]},
+  ...rows.map(r=>({layout:'content',title:String(r[0]||''),bullets:[cols[1]?cols[1]+': '+r[1]:r[1],cols[2]?cols[2]+': '+r[2]:r[2]].filter(Boolean)})),
+  {layout:'big',title:'Brain break',big:(p.brain_break?.[0]?.name)||'Brain break',bullets:[]},{layout:'big',title:'Exit check',big:p.exit_ticket||'',bullets:['Write it on scrap paper']}]}
+let busy=false;
+$('gen').addEventListener('click',async()=>{
+  save();
+  if(!st.topic.trim()){$('status').textContent='Add a topic first.';$('status').className='err';$('topic').focus();return}
+  if(busy)return;busy=true;$('gen').disabled=true;$('status').className='';
+  const pr=$('prog');pr.style.display='block';pr.firstChild.style.width='4%';
+  let data=null,warn='',step=1;
+  const form={grade:st.grade,len:st.len,groups:st.groups,topic:st.topic,fmt:st.fmt,focus:st.focus,taught:active().filter(p=>p.cls).map(p=>`P${p.p} ${p.cls}`)};
+  const t0=Date.now(),tick=setInterval(()=>{const sec=Math.round((Date.now()-t0)/1000);pr.firstChild.style.width=Math.min(95,4+sec*1.1)+'%';$('status').textContent=(step===1?'Step 1 of 2: writing the lesson plan\u2026 ':'Step 2 of 2: making the slides\u2026 ')+sec+'s'},1000);
+  try{
+    const r=await run('generatePlan',form);
+    if(r.error)warn=(ERR[r.error]||'AI writing failed ('+r.error+').')+TPL;
+    else{data=r.plan;step=2;
+      const sl=await run('generateSlides',form,data).catch(()=>({error:'network'}));
+      data.slides=(!sl.error&&sl.slides&&sl.slides.length)?sl.slides:slidesFromPlan(data);
+      if(sl.error)warn='The plan is ready, but the slides were made from a simple layout because the AI slide step failed.';}
+  }catch(e){warn='Could not reach the server ('+(e&&e.message||'error')+').'+TPL}
+  clearInterval(tick);
+  if(!data)data=fallback();
+  $('status').className=warn?'err':'';$('status').textContent=warn||'Done! Review the plan, then print, download or present.';
+  data.meta=buildMeta();
+  plan=data;store.set('plan',plan);store.set('planEdits',null);pr.firstChild.style.width='100%';setTimeout(()=>pr.style.display='none',600);
+  busy=false;$('gen').disabled=false;render();show('plan');
+  $('planV').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  bankSave(false);
+});
+
+/* ---------- render plan ---------- */
+const GENERAL=[
+ '**Before students arrive:** read this plan once, write the lesson title and the pacing times on the board.',
+ '**Attendance:** take attendance in the first 5 minutes and report absences following school procedure.',
+ '**Seating:** use the seating chart if one is provided; otherwise students sit in their usual lab groups.',
+ '**Expectations:** phones and devices stay away unless you direct otherwise. Students raise a hand to speak.',
+ '**Toilets:** one student out at a time; note names and times if possible.',
+ '**Lab safety:** no lab equipment, chemicals or sinks are used today. Keep cupboards and prep room closed.',
+ '**Emergencies:** follow the evacuation route posted by the door and take the class list with you. Contact the front office or the nearest teacher for help.',
+ '**Behaviour:** use calm, positive reminders. Note names of students who were especially helpful or disruptive; refer serious issues to the grade-level leader.',
+ '**End of each lesson:** collect exit checks in a labelled pile per class on the teacher\'s desk, and leave the room tidy.',
+ '**Prep periods:** periods marked PREP have no class. Check with the office in case you are needed for cover.'];
+function planHTML(p){
+  const m=p.meta,G=m.grade;
+  m.periods=m.periods.map((r,i)=>({p:r.p||i+1,time:r.time,cls:r.cls,note:r.note}));
+  const pr=r=>{const i=r.p-1;return r.cls
+    ?`<tr><td><b>P${i+1}</b> ${esc(r.time)}</td><td><b>${esc(r.cls)}</b></td><td>Teach ${esc(p.format||'')}: <i>${esc(p.title)}</i></td><td>${md(r.note||'Full '+m.len+'-min lesson')}</td></tr>`
+    :`<tr class="prep"><td><b>P${i+1}</b> ${esc(r.time)}</td><td>\u2014</td><td><b>PREP PERIOD</b> \u2014 no class scheduled</td><td>${md(r.note||'Teacher prep period')}</td></tr>`};
+  const rows=(m.rows||m.periods.map(r=>({p:r.p}))).map(x=>x.b?`<tr class="brk"><td><b>${esc(x.b)}</b> ${esc(x.t)}</td><td>\u2014</td><td>${esc(x.b)}</td><td>${x.b==='Homeroom'?'Homeroom period':'Break \u2014 no class'}</td></tr>`:pr(m.periods.find(r=>r.p===x.p)||{p:x.p,time:x.t})).join('');
+  const taught=m.periods.filter(r=>r.cls).length, notes=m.periods.map(r=>r.cls&&r.note?`<b>P${r.p} ${esc(r.cls)}:</b> ${md(r.note)}`:'').filter(Boolean);
+  const cols=(p.board?.columns||[]).slice(0,4), brows=p.board?.rows||[];
+  return `<div class="paper" id="paper">
+  <div class="ph"><img src="${LOGO}" alt="AISA logo"><div><div class="k">GRADE ${G} SCIENCE \u2022 SUBSTITUTE TEACHER PLAN</div><h1>${esc(p.title)}</h1><div class="s">${esc(p.subtitle)} | ${esc(fmtDate(m.date))}${m.teacher?' | Teacher: '+esc(m.teacher):''}</div></div></div>
+  <div class="stats">
+   <div class="stat"><div class="k">PERIOD LENGTH</div><b>${m.len} Mins</b><span>${taught} class${taught===1?'':'es'} \u00b7 ${m.periods.length-taught} prep</span></div>
+   <div class="stat"><div class="k">FORMAT</div><b>${esc(p.groups_label)}</b><span>${esc(p.groups_sub)}</span></div>
+   <div class="stat"><div class="k">MATERIALS NEEDED</div><b>${esc(p.materials)}</b><span>${esc(p.materials_sub)}</span></div>
+   <div class="stat"><div class="k">STANDARDS</div><b>${esc(p.standards_label||'Review')}</b><span>${esc(p.standards)}</span></div></div>
+  <h2>1. Daily Bell Schedule &amp; Class Routing</h2>
+  <p>This schedule covers all Grade ${G} Science periods for ${esc(fmtDate(m.date))}. Every class runs the same lesson; periods marked <b>PREP</b> have no class.${m.schedName?' Times follow the '+esc(m.schedName.split(' (')[0])+'.':''}</p>
+  <table class="stack"><thead><tr><th>Time / Block</th><th>Class</th><th>Instructional Plan</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>
+  ${notes.length?`<div class="call">${notes.join('<br>')}</div>`:''}
+  <h2>2. Objectives &amp; ${m.len}-Minute Pacing</h2>
+  <p>${md(p.overview)}</p>
+  ${p.objectives?.length?`<ul>${p.objectives.map(o=>`<li>${md(o)}</li>`).join('')}</ul>`:''}
+  <div class="pace">${(p.pacing||[]).map(b=>`<div><b>${esc(b.time)} | ${esc(b.title)}</b>${md(b.body)}</div>`).join('')}</div>
+  <h2>3. The 60-Second Briefing (Read Aloud)</h2>
+  <div class="quote">${md(p.read_aloud)}</div>
+  <h2>4. ${esc(p.board?.heading||'Group Activity Board & Answer Key')}</h2>
+  <p>${md(p.board?.intro)}</p>
+  <table class="stack"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${brows.map(r=>`<tr>${r.slice(0,4).map((c,i)=>`<td>${i===0?'<b>'+md(c)+'</b>':md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  <h2>5. Brain Break &amp; Exit Check</h2>
+  <ul>${(p.brain_break||[]).map(b=>`<li><b>${esc(b.name)}:</b> ${md(b.body)}</li>`).join('')}
+  <li><b>1-Sentence Exit Check:</b> <i>"${md(p.exit_ticket)}"</i>${p.exit_answer?` <span style="color:#5b6b7d">(Model answer: ${md(p.exit_answer)})</span>`:''}</li></ul>
+  <h2>6. General Instructions for the Substitute</h2>
+  ${m.subnotes?`<div class="call"><b>Notes from ${esc(m.teacher||'the teacher')}:</b> ${md(m.subnotes)}</div>`:''}
+  <ol>${GENERAL.map(x=>`<li>${md(x)}</li>`).join('')}</ol>
+  ${p.sub_tips?.length?`<p><b>Tips for this lesson:</b></p><ul>${p.sub_tips.map(x=>`<li>${md(x)}</li>`).join('')}</ul>`:''}
+  <h2>7. Substitute Feedback</h2>
+  <table class="fb"><thead><tr><th>Class</th><th>Absent students</th><th>How it went / notes for the teacher</th></tr></thead><tbody>${m.periods.filter(r=>r.cls).map(r=>`<tr><td><b>${esc(r.cls)}</b></td><td></td><td></td></tr>`).join('')||'<tr><td>\u2014</td><td></td><td></td></tr>'}</tbody></table>
+  <div class="pf">American International School in Abu Dhabi \u00b7 Grade ${G} Science \u00b7 ${esc(fmtDate(m.date))}</div></div>`;
+}
+const SW=s=>s.split(/\s+/).length;
+function slideHTML(s,i,n,p){
+  const lay=['title','big'].includes(s.layout)?s.layout:'content';
+  const ul=(s.bullets||[]).length?`<ul>${s.bullets.slice(0,7).map(b=>`<li>${md(b)}</li>`).join('')}</ul>`:'';
+  const inner=lay==='big'?`<h3>${esc(s.title)}</h3><div class="big">${md(s.big||'')}</div>${ul}`:`<h3>${esc(s.title)}</h3>${ul}`;
+  return `<div class="sw" data-i="${i}"><div class="sl ${lay==='title'?'tt':lay==='big'?'bg':''}"><img class="lg" src="${LOGO}" alt=""><div class="in">${inner}</div>${lay==='title'?'':`<div class="ft"><span>Grade ${p.meta.grade} Science \u00b7 AISA</span><span>${i+1} / ${n}</span></div>`}</div>${s.notes?`<div class="notes"><b>Say:</b> ${md(s.notes)}</div>`:''}</div>`;
+}
+function render(){
+  const has=!!plan;
+  for(const id of ['edit','copy','dlPlan','dlPpt','present','saveB','print','reuse'])$(id).hidden=!has;bankState();
+  if(!has)return;
+  editing=false;$('edit').textContent='Edit text';
+  $('planV').innerHTML=(plan.template?'<p class="hint">Template mode: edit any text with \u201cEdit text\u201d before printing.</p>':'')+planHTML(plan);
+  const sl=plan.slides||[];
+  $('deck').innerHTML=sl.map((s,i)=>slideHTML(s,i,sl.length,plan)).join('');
+  $('sbar').hidden=!sl.length;cur=0;count();
+}
+let cur=0;const count=()=>{$('sc').textContent=plan?.slides?.length?`Slide ${cur+1} of ${plan.slides.length}`:''};
+function go(d){const n=plan?.slides?.length||0;if(!n)return;cur=Math.max(0,Math.min(n-1,cur+d));$('deck').children[cur].scrollIntoView({block:'nearest',inline:'center'});count()}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('deck').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1)}if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
+const deckObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.6){cur=+e.target.dataset.i;count()}},{root:$('deck'),threshold:.6});
+new MutationObserver(()=>{for(const c of $('deck').querySelectorAll('.sw'))deckObs.observe(c)}).observe($('deck'),{childList:true});
+function show(v){document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$('planV').hidden=v!=='plan';$('slideV').hidden=v!=='slides';$('bankV').hidden=v!=='bank';
+  for(const id of ['edit','copy','dlPlan','saveB','print','reuse'])$(id).style.display=v==='plan'?'':'none';for(const id of ['dlPpt','present'])$(id).style.display=v==='slides'?'':'none';$('bankState').style.display=v==='bank'?'none':'';if(v==='bank')loadBank()}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('present').onclick=async()=>{try{await $('deck').requestFullscreen();$('deck').focus();setTimeout(()=>go(0),150)}catch{toast('Full screen is blocked here \u2014 use the arrows, or download the .pptx to present.')}};
+
+$('edit').onclick=()=>{editing=!editing;const pp=$('paper');pp.querySelectorAll('h1,h2,p,li,td,.quote,.pace div,.call,.stat b,.stat span').forEach(el=>el.contentEditable=editing);$('edit').textContent=editing?'Done editing':'Edit text';if(!editing)store.set('planEdits',pp.innerHTML)};
+
+function toast(t){const d=$('dlg');d.textContent=t;d.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>d.style.display='none',4200)}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('paper').innerText);toast('Plan text copied.')}catch{toast('Copy was blocked \u2014 select the text and copy it instead.')}};
+
+const fname=ext=>`G${plan.meta.grade}-Science-Sub-Plan-${(plan.meta.date||'')}-${plan.meta.topic.replace(/[^\w]+/g,'-').slice(0,40)}.${ext}`;
+function saveFile(filename,data){try{const b=data instanceof Blob?data:new Blob([data],{type:'text/html'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Downloading '+filename)}catch(e){toast('The browser blocked the download.')}}
+function planDoc(){
+  const css=[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules].map(r=>r.cssText)}catch{return []}}).filter(t=>/^\.(paper|ph|stats?|pace|call|quote|fb|pf)|^@media/.test(t)).join('\n');
+  const page=$('paper').cloneNode(true);page.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(plan.title)} \u2013 Sub Plan</title><style>body{margin:0;background:#eef2f6;font:15px/1.5 "Source Sans 3",Segoe UI,Arial,sans-serif;padding:20px}${css}@media print{body{background:#fff;padding:0}.paper{box-shadow:none;max-width:none;padding:0}.ph,.stat,th,.call,.quote,.pace div,tr.prep td{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2{break-after:avoid}tr,.pace div{break-inside:avoid}}</style></head><body>${page.outerHTML}</body></html>`;
+  return html;
+}
+$('dlPlan').onclick=()=>saveFile(fname('html'),planDoc());
+$('print').onclick=()=>{try{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);const d=f.contentDocument;d.open();d.write(planDoc());d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Printing is blocked here. Download the plan and print that file.')}setTimeout(()=>f.remove(),60000)},400)}catch(e){toast('Printing is blocked here. Download the plan and print that file.')}};
+function loadPpt(){return window.PptxGenJS?Promise.resolve():new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';s.onload=ok;s.onerror=bad;document.head.appendChild(s)})}
+const plain=s=>String(s??'').replace(/\*\*?/g,'');
+$('dlPpt').onclick=async()=>{
+  $('dlPpt').disabled=true;$('dlPpt').textContent='Building\u2026';
+  try{
+    await loadPpt();const P=new PptxGenJS();P.layout='LAYOUT_WIDE';P.title=plan.title;
+    const N='1B365D',T='10978A',img={data:LOGO.replace('data:','')},sl=plan.slides||[];
+    sl.forEach((s,i)=>{const x=P.addSlide();
+      if(s.layout==='title'){x.background={color:N};x.addText(plain(s.title),{x:.8,y:2,w:9,h:2,fontSize:44,bold:true,color:'FFFFFF',fontFace:'Calibri',valign:'bottom'});
+        x.addShape(P.ShapeType.rect,{x:.8,y:4.1,w:3,h:.08,fill:{color:T}});x.addText(plain((s.bullets||[]).join('\n')),{x:.8,y:4.3,w:9,h:1.2,fontSize:22,color:'C9D6E6',valign:'top'});x.addImage({...img,x:10.6,y:4.6,w:2,h:2})}
+      else{x.background={color:'FFFFFF'};x.addImage({...img,x:12.1,y:.3,w:.9,h:.9});
+        if(s.layout==='big'){x.addText(plain(s.title),{x:.8,y:1.2,w:11.7,h:.8,fontSize:24,bold:true,color:T,align:'center'});x.addText(plain(s.big),{x:.8,y:2.1,w:11.7,h:2.6,fontSize:40,bold:true,color:N,align:'center',valign:'middle'});x.addText(plain((s.bullets||[]).join('   \u00b7   ')),{x:.8,y:4.9,w:11.7,h:.8,fontSize:20,color:'5B6B7D',align:'center'})}
+        else{x.addText(plain(s.title),{x:.8,y:.45,w:11,h:.9,fontSize:34,bold:true,color:N});x.addShape(P.ShapeType.rect,{x:.8,y:1.38,w:11.7,h:.06,fill:{color:T}});
+          x.addText((s.bullets||[]).map(b=>({text:plain(b),options:{bullet:true,breakLine:true}})),{x:.9,y:1.7,w:11.5,h:4.9,fontSize:24,color:'22313F',valign:'top',paraSpaceAfter:8})}
+        x.addText(`Grade ${plan.meta.grade} Science \u00b7 AISA`,{x:.8,y:6.9,w:6,h:.35,fontSize:11,color:'7B8A9A'});x.addText(`${i+1} / ${sl.length}`,{x:10.5,y:6.9,w:2,h:.35,fontSize:11,color:'7B8A9A',align:'right'})}
+      if(s.notes)x.addNotes(plain(s.notes))});
+    const blob=await P.write({outputType:'blob'});await saveFile(fname('pptx'),blob);
+  }catch(e){toast('Could not build the PowerPoint file. Check your connection and try again.')}
+  $('dlPpt').disabled=false;$('dlPpt').textContent='Download slides (.pptx)';
+};
+
+/* ---------- lesson bank ---------- */
+let bank=[],online=!!(window.google&&google.script&&google.script.run),saving=false;
+function bankState(t){if(t!=null){$('bankState').textContent=t;return}$('bankState').textContent=plan?(plan.bankId?'Saved in lesson bank':'Not saved yet'):''}
+async function bankSave(withEdits){
+  if(!plan||!online||saving)return;saving=true;bankState('Saving\u2026');
+  try{const sum=await run('saveLesson',plan,withEdits&&$('paper')?$('paper').innerHTML:(store.get('planEdits',null)||''));plan.bankId=sum.id;store.set('plan',plan);bankState('Saved in lesson bank');if(withEdits)toast('Saved to the lesson bank.')}
+  catch(e){bankState('Not saved');toast('Could not save to the lesson bank: '+(e&&e.message||'error'))}
+  saving=false;
+}
+$('saveB').onclick=()=>{if(editing)$('edit').click();bankSave(true)};
+$('reuse').onclick=()=>{save();const topic=plan.meta.topic;plan.meta=buildMeta();plan.meta.topic=topic;delete plan.bankId;store.set('plan',plan);store.set('planEdits',null);render();toast('Schedule updated from the form. Any text edits were not carried over. Save to keep this copy.')};
+async function loadBank(){
+  if(!online){$('bankList').innerHTML='<div class="empty">The lesson bank works when this page is opened from the school web app.</div>';return}
+  try{bank=await run('listLessons');drawBank()}catch(e){$('bankList').innerHTML=`<div class="empty">Could not load the lesson bank: ${esc(e&&e.message)}</div>`}
+}
+function drawBank(){
+  const q=$('q').value.trim().toLowerCase(),g=$('qg').value,mine=$('mine').checked;
+  const L=bank.filter(b=>(!g||String(b.grade)===g)&&(!mine||b.mine)&&(!q||[b.title,b.topic,b.teacher,b.classes,b.owner,b.format].join(' ').toLowerCase().includes(q)));
+  $('bankList').innerHTML=L.length?`<div class="bk">${L.map(b=>`<div class="bi"><div class="t"><b>${esc(b.title||b.topic)}</b><div class="m">Grade ${esc(b.grade)} \u00b7 ${esc(b.topic)}${b.format?' \u00b7 '+esc(b.format):''}</div><div class="m">${b.lessonDate?esc(fmtDate(String(b.lessonDate).slice(0,10)))+' \u00b7 ':''}${esc(b.classes||'No classes')}</div><div class="m">${esc(b.teacher||b.owner||'')}${b.updated?' \u00b7 saved '+esc(new Date(b.updated).toLocaleDateString()):''}</div></div><div class="a"><button class="btn" data-open="${esc(b.id)}">Open</button>${b.mine?`<button class="btn" data-del="${esc(b.id)}">Delete</button>`:''}</div></div>`).join('')}</div>`
+    :`<div class="empty">${bank.length?'No lessons match your search.':'No lessons saved yet. Every plan you create is saved here automatically.'}</div>`;
+}
+['q','qg','mine'].forEach(id=>$(id).addEventListener('input',drawBank));$('mine').addEventListener('change',drawBank);$('refresh').onclick=loadBank;
+const delPending={};
+$('bankList').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  if(o){o.disabled=true;o.textContent='Opening\u2026';try{const r=await run('getLesson',o.dataset.open);plan=r.lesson;store.set('plan',plan);store.set('planEdits',r.editedHtml||null);render();if(r.editedHtml)$('paper').innerHTML=r.editedHtml;show('plan');toast('Opened. Use \u201cUse my schedule\u201d to reuse it for a new day.')}catch(err){toast('Could not open: '+(err&&err.message||'error'));o.disabled=false;o.textContent='Open'}}
+  if(d){const id=d.dataset.del;if(!delPending[id]){delPending[id]=1;d.textContent='Tap again to delete';setTimeout(()=>{delete delPending[id];if(d.isConnected)d.textContent='Delete'},4000);return}
+    d.disabled=true;try{await run('deleteLesson',id);if(plan&&plan.bankId===id){delete plan.bankId;store.set('plan',plan);bankState()}bank=bank.filter(b=>b.id!==id);drawBank();toast('Lesson deleted.')}catch(err){toast(err&&err.message||'Could not delete.');d.disabled=false}}
+});
+if(online)run('getContext').then(c=>{$('who').textContent=c.email||'';if(!c.aiReady)$('status').textContent='Note: AI writing is not switched on yet, so plans use the ready-made template.';if(!c.bankReady)toast('The lesson bank is not set up yet (run setup() in the script editor).')}).catch(()=>{});
+
+loadForm();render();show('plan');
+const ed=store.get('planEdits',null);if(plan&&ed&&$('paper'))$('paper').innerHTML=ed;
+}
+</script>
+</body>
+</html>
