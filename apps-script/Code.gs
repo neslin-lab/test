@@ -156,7 +156,9 @@ Return ONLY valid JSON (no code fences): {"slides":[{"layout":"title|content|big
 }
 
 /* ---------------- lesson bank ---------------- */
-function chunks_(s, n) { s = s || ''; return range_(n).map(i => s.slice(i * CHUNK, (i + 1) * CHUNK)); }
+// Each stored piece starts with '~' so Sheets never reads it as a number, date or formula.
+function chunks_(s, n) { s = s || ''; return range_(n).map(i => { const c = s.slice(i * CHUNK, (i + 1) * CHUNK); return c ? '~' + c : ''; }); }
+function unchunk_(cells) { return cells.map(c => String(c || '').replace(/^~/, '')).join(''); }
 function rowIndex_(sh, id) {
   const last = sh.getLastRow();
   if (last < 2) return -1;
@@ -185,8 +187,9 @@ function saveLesson(lesson, editedHtml) {
     const classes = (m.periods || []).filter(p => p.cls).map(p => 'P' + p.p + ' ' + p.cls).join(', ');
     const values = [id, created, now, owner, m.teacher || '', m.grade || '', m.topic || '', lesson.title || '', lesson.format || '', m.date || '', classes]
       .concat(chunks_(JSON.stringify(lesson), JSON_COLS), chunks_(html, HTML_COLS));
-    if (row > 0) sh.getRange(row, 1, 1, HEAD.length).setValues([values]);
-    else sh.appendRow(values);
+    if (row < 0) row = sh.getLastRow() + 1;
+    // Plain text format: keeps dates as typed and stops text like "=..." being read as a formula.
+    sh.getRange(row, 1, 1, HEAD.length).setNumberFormat('@').setValues([values]);
     return summary_(values);
   } finally { lock.releaseLock(); }
 }
@@ -211,8 +214,8 @@ function getLesson(id) {
   const sh = sheet_(), row = rowIndex_(sh, id);
   if (row < 0) throw new Error('That lesson was not found. It may have been deleted.');
   const r = sh.getRange(row, 1, 1, HEAD.length).getValues()[0];
-  const json = r.slice(META.length, META.length + JSON_COLS).join('');
-  const html = r.slice(META.length + JSON_COLS).join('');
+  const json = unchunk_(r.slice(META.length, META.length + JSON_COLS));
+  const html = unchunk_(r.slice(META.length + JSON_COLS));
   const lesson = JSON.parse(json);
   lesson.bankId = r[0];
   return { lesson: lesson, editedHtml: html, summary: summary_(r) };
