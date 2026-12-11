@@ -22,9 +22,26 @@ assert all(ord(c) < 128 for c in js), 'page script must be ASCII'
 
 b64 = base64.b64encode(js.encode('ascii')).decode('ascii')
 lines = ",\n".join("'" + b64[k:k + 100] + "'" for k in range(0, len(b64), 100))
+BUILD = '5'
+def fnv(t):
+    h = 0x811c9dc5
+    for ch in t:
+        h ^= ord(ch); h = (h * 0x01000193) & 0xffffffff
+    return h
 loader = ("<script>\n(function(){var b=[\n" + lines + "\n].join('');"
-          "var s=document.createElement('script');s.text=atob(b);document.body.appendChild(s);})();\n</script>")
+          "function fnv(t){var h=0x811c9dc5;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h}"
+          "if(b.length!==%d||fnv(b)!==%d){window.__aisaFail('The page code was changed while it was being copied (expected %d characters, found '+b.length+'). Please copy Index.html again.');return}"
+          "window.__aisaSrc=atob(b);var s=document.createElement('script');s.text=window.__aisaSrc;document.body.appendChild(s);})();\n</script>"
+          ) % (len(b64), fnv(b64), len(b64))
+banner = ("<script>window.__aisaFail=function(m){var d=document.getElementById('jsErr');if(!d){d=document.createElement('div');d.id='jsErr';"
+          "d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#c0392b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif;white-space:pre-wrap';"
+          "(document.body||document.documentElement).appendChild(d)}d.textContent='Build " + BUILD + " - '+m+'  Please send a screenshot of this message.'};"
+          "window.addEventListener('error',function(e){var t='';try{if(window.__aisaSrc&&e.lineno)t=' | code: '+window.__aisaSrc.split('\\n')[e.lineno-1].slice(Math.max(0,(e.colno||1)-60),(e.colno||1)+60)}catch(x){}"
+          "window.__aisaFail('Page error: '+e.message+' (line '+e.lineno+':'+e.colno+', '+String(e.filename||'').slice(-40)+')'+t)});</script>\n")
 out = src[:i] + loader + src[j + len('</script>'):]
+out = re.sub(r"<script>window.addEventListener\('error'.*?</script>\n", lambda m: banner, out, count=1, flags=re.S)
+assert 'Build ' + BUILD in out
+out = out.replace('<span id="who" class="who"></span>', '<span id="who" class="who"></span><span class="who" style="margin-left:12px;opacity:.6">Build ' + BUILD + '</span>', 1)
 assert all(ord(c) < 128 for c in out)
 open(os.path.join(here, 'Index.html'), 'w', encoding='ascii').write(out)
 print('Index.html written:', len(out), 'characters, longest line', max(map(len, out.split('\n'))))
